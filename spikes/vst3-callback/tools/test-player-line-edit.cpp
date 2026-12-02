@@ -200,7 +200,13 @@ int main() {
             "PortedAnalogPhaserFX", "PortedAnalogVintageDistortionFX",
             "PortedLockhartWavefolderFX", "PortedDCompressorFX",
             "DexterGranularFX", "DexterMultiTapDelayFX",
-            "DexterFeedbackDelayFX"};
+            "DexterFeedbackDelayFX", "AVLiveErhu", "AVLiveGuzheng",
+            "AVLiveKoto", "AVLivePipa", "AVLiveShakuhachi",
+            "AVLiveHandpan", "AVLiveTabla", "AVLiveTaiko",
+            "AVLiveReese", "AVLiveHooverBass", "AVLiveKickGabber",
+            "AVLiveSnareGated", "AVLivePlateFX", "AVLiveSpringFX",
+            "AVLiveMoogFilterFX", "AVLiveMS20FilterFX",
+            "AVLiveLadderFilterFX"};
         const auto instruments = makeInstrumentCatalog(embedded, external);
         assert(std::is_sorted(instruments.begin(), instruments.end(),
             [](const auto& left, const auto& right) {
@@ -224,6 +230,18 @@ int main() {
                     return entry.name == name &&
                            entry.category == "Keys & Mallets" &&
                            entry.subcategory == "Bells and resonators";
+                }));
+        }
+        for (const auto* name : {
+                 "AVLiveErhu", "AVLiveGuzheng", "AVLiveKoto", "AVLivePipa",
+                 "AVLiveShakuhachi", "AVLiveHandpan", "AVLiveTabla",
+                 "AVLiveTaiko", "AVLiveReese", "AVLiveHooverBass",
+                 "AVLiveKickGabber", "AVLiveSnareGated"}) {
+            assert(std::any_of(instruments.begin(), instruments.end(),
+                [&](const auto& entry) {
+                    return entry.name == name &&
+                           entry.category != "User Synths" &&
+                           entry.about.find("GPL-3.0") != std::string::npos;
                 }));
         }
         assert(std::any_of(instruments.begin(), instruments.end(),
@@ -441,6 +459,29 @@ int main() {
                granularControls[2].name == "fx_density" &&
                granularControls[2].minimum == 1.0f &&
                granularControls[2].maximum == 40.0f);
+        const auto expectAVLiveEffect = [&](const char* name,
+                                            const char* category,
+                                            const char* subcategory,
+                                            std::size_t controlCount) {
+            const auto entry = std::find_if(
+                effects.begin(), effects.end(), [name](const auto& item) {
+                    return item.name == name;
+                });
+            assert(entry != effects.end() && entry->available &&
+                   entry->kind == CatalogKind::ExternalEffect &&
+                   entry->category == category &&
+                   entry->subcategory == subcategory &&
+                   entry->about.find("GPL-3.0") != std::string::npos);
+            const auto controls = playerEffectControlSpecs(name);
+            assert(controls.size() == controlCount &&
+                   controls.front().name == "fx_mix" &&
+                   playerEffectMixControlIndex(name) == 0);
+        };
+        expectAVLiveEffect("AVLivePlateFX", "Reverb", "Plate-style", 3);
+        expectAVLiveEffect("AVLiveSpringFX", "Reverb", "Spring-style", 2);
+        expectAVLiveEffect("AVLiveMoogFilterFX", "Filters", "Moog-style", 4);
+        expectAVLiveEffect("AVLiveMS20FilterFX", "Filters", "MS-20-style", 4);
+        expectAVLiveEffect("AVLiveLadderFilterFX", "Filters", "Ladder-style", 4);
         for (const auto* name : {"DexterMultiTapDelayFX",
                                  "DexterFeedbackDelayFX"}) {
             const auto found = std::find_if(effects.begin(), effects.end(),
@@ -593,6 +634,22 @@ int main() {
                            "Built-in instrument"};
         assert(catalogOneLineSnippet(pluck) ==
                "pluck(P[0, 2, 4, 7], dur=0.5, amp=0.25)");
+    }
+    {
+        const auto effects = makeEffectCatalog({"AVLiveSpringFX"});
+        const auto spring = std::find_if(
+            effects.begin(), effects.end(), [](const auto& item) {
+                return item.name == "AVLiveSpringFX";
+            });
+        assert(spring != effects.end() && spring->available);
+        assert(catalogOneLineSnippet(*spring).find("fx_decay=1.5") !=
+               std::string::npos);
+        std::string source = "p1 >> userSynth(\"AVLiveKoto\", P[0, 4])\n";
+        std::string failure;
+        assert(applyCatalogEntry(source, 0, *spring, failure));
+        assert(source.find("effect=\"AVLiveSpringFX\"") != std::string::npos);
+        assert(source.find("fx_mix=0.25") != std::string::npos);
+        assert(playerEffectControlSpecs("AVLiveSpringFX").size() == 2);
     }
     {
         assert(isEditorScaleName("major"));

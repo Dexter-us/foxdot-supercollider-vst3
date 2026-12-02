@@ -62,6 +62,25 @@ inline std::string catalogLower(std::string_view value) {
 
 inline std::pair<std::string, std::string> portableSynthGrouping(
     std::string_view name) {
+    if (name == "AVLiveErhu")
+        return {"World Instruments", "Bowed strings"};
+    if (name == "AVLiveGuzheng" || name == "AVLiveKoto" ||
+        name == "AVLivePipa")
+        return {"World Instruments", "Plucked strings"};
+    if (name == "AVLiveShakuhachi")
+        return {"World Instruments", "Woodwinds"};
+    if (name == "AVLiveHandpan")
+        return {"World Instruments", "Melodic percussion"};
+    if (name == "AVLiveTabla")
+        return {"World Instruments", "Hand drums"};
+    if (name == "AVLiveTaiko")
+        return {"World Instruments", "Taiko drums"};
+    if (name == "AVLiveReese" || name == "AVLiveHooverBass")
+        return {"Bass", "Synth bass"};
+    if (name == "AVLiveKickGabber")
+        return {"Drums & Percussion", "Kick"};
+    if (name == "AVLiveSnareGated")
+        return {"Drums & Percussion", "Snare"};
     // Put precompiled voices beside comparable built-ins, with instrument-level
     // subcategories instead of a generic "Precompiled ..." bucket.
     if (name == "PortedAnalogBassDrum")
@@ -191,6 +210,30 @@ inline std::string portableSynthDisplayLabel(std::string_view name) {
         if (name == item.first)
             return std::string(item.second);
     }
+    if (name == "AVLiveErhu")
+        return "AV-Live Erhu";
+    if (name == "AVLiveGuzheng")
+        return "AV-Live Guzheng";
+    if (name == "AVLiveKoto")
+        return "AV-Live Koto";
+    if (name == "AVLivePipa")
+        return "AV-Live Pipa";
+    if (name == "AVLiveShakuhachi")
+        return "AV-Live Shakuhachi";
+    if (name == "AVLiveHandpan")
+        return "AV-Live Handpan";
+    if (name == "AVLiveTabla")
+        return "AV-Live Tabla";
+    if (name == "AVLiveTaiko")
+        return "AV-Live Taiko";
+    if (name == "AVLiveReese")
+        return "AV-Live Reese bass";
+    if (name == "AVLiveHooverBass")
+        return "AV-Live Hoover bass";
+    if (name == "AVLiveKickGabber")
+        return "AV-Live Gabber kick";
+    if (name == "AVLiveSnareGated")
+        return "AV-Live Gated snare";
     return std::string(name) + " [Portable SynthDef]";
 }
 
@@ -307,6 +350,11 @@ inline std::string instrumentSubcategory(const CatalogEntry& entry) {
 
 inline std::string effectCategory(const CatalogEntry& entry) {
     const auto& name = entry.name;
+    if (name == "AVLivePlateFX" || name == "AVLiveSpringFX")
+        return "Reverb";
+    if (name == "AVLiveMoogFilterFX" || name == "AVLiveMS20FilterFX" ||
+        name == "AVLiveLadderFilterFX")
+        return "Filters";
     if (name == "DexterGranularFX")
         return "Granular";
     if (name == "PortedResonatorFX")
@@ -366,6 +414,16 @@ inline std::string effectCategory(const CatalogEntry& entry) {
 
 inline std::string effectSubcategory(const CatalogEntry& entry) {
     const auto& name = entry.name;
+    if (name == "AVLivePlateFX")
+        return "Plate-style";
+    if (name == "AVLiveSpringFX")
+        return "Spring-style";
+    if (name == "AVLiveMoogFilterFX")
+        return "Moog-style";
+    if (name == "AVLiveMS20FilterFX")
+        return "MS-20-style";
+    if (name == "AVLiveLadderFilterFX")
+        return "Ladder-style";
     if (name == "DexterGranularFX")
         return "Cloud / Slicer / Freeze / Live";
     if (name == "DexterMultiTapDelayFX")
@@ -632,6 +690,20 @@ inline std::vector<PlayerEffectControlSpec> playerEffectControlSpecs(
                 {"fx_feedback", 0, 0.92f}, {"fx_mode", 0, 4},
                 {"fx_pitch", 0.5f, 2}, {"fx_interval", 0.1f, 60},
                 {"fx_probability", 0, 1}};
+    if (effectName == "AVLivePlateFX")
+        return {{"fx_mix", 0, 1}, {"fx_decay", 0.5f, 5},
+                {"fx_damp", 0, 1}};
+    if (effectName == "AVLiveSpringFX")
+        return {{"fx_mix", 0, 1}, {"fx_decay", 0.1f, 8}};
+    if (effectName == "AVLiveMoogFilterFX")
+        return {{"fx_mix", 0, 1}, {"fx_freq", 40, 18000},
+                {"fx_gain", 0, 4}, {"fx_drive", 0.5f, 4}};
+    if (effectName == "AVLiveMS20FilterFX")
+        return {{"fx_mix", 0, 1}, {"fx_freq", 40, 18000},
+                {"fx_q", 0.5f, 8}, {"fx_drive", 0.5f, 4}};
+    if (effectName == "AVLiveLadderFilterFX")
+        return {{"fx_mix", 0, 1}, {"fx_freq", 40, 18000},
+                {"fx_q", 0.5f, 8}, {"fx_drive", 0.5f, 4}};
     return {};
 }
 
@@ -660,7 +732,12 @@ inline int playerEffectMixControlIndex(std::string_view effectName) noexcept {
         effectName == "PortedDCompressorFX" ||
         effectName == "DexterGranularFX" ||
         effectName == "DexterMultiTapDelayFX" ||
-        effectName == "DexterFeedbackDelayFX")
+        effectName == "DexterFeedbackDelayFX" ||
+        effectName == "AVLivePlateFX" ||
+        effectName == "AVLiveSpringFX" ||
+        effectName == "AVLiveMoogFilterFX" ||
+        effectName == "AVLiveMS20FilterFX" ||
+        effectName == "AVLiveLadderFilterFX")
         return 0;
     return -1;
 }
@@ -870,7 +947,9 @@ inline std::vector<CatalogEntry> makeInstrumentCatalog(
         "PortedAnalogLossFX", "PortedAnalogPhaserFX",
         "PortedAnalogVintageDistortionFX", "PortedLockhartWavefolderFX",
         "PortedDCompressorFX", "DexterGranularFX",
-        "DexterMultiTapDelayFX", "DexterFeedbackDelayFX"};
+        "DexterMultiTapDelayFX", "DexterFeedbackDelayFX",
+        "AVLivePlateFX", "AVLiveSpringFX", "AVLiveMoogFilterFX",
+        "AVLiveMS20FilterFX", "AVLiveLadderFilterFX"};
     for (const auto& name : external) {
         if (std::find(bundledEffects.begin(), bundledEffects.end(), name) !=
                 bundledEffects.end() ||
@@ -881,10 +960,16 @@ inline std::vector<CatalogEntry> makeInstrumentCatalog(
             continue;
         result.push_back({CatalogKind::UserSynth, name,
             portableSynthDisplayLabel(name),
-            "A precompiled user SynthDef loaded from Portable/SynthDefs/" +
-                name +
-                ".scsyndef. It does not load new UGen binaries; those require "
-                "an installed compatible SCPlugins module and host restart.",
+            name.rfind("AVLive", 0) == 0
+                ? "Precompiled AV-Live SynthDef adapted for Dexter/FoxDot. "
+                  "Source project: https://github.com/electron-rare/AV-Live. "
+                  "License: GPL-3.0; see Portable/SynthDefs/"
+                  "AVLive-ATTRIBUTION.txt. Uses stock SuperCollider UGens; "
+                  "no SCPlugins module is required."
+                : "A precompiled user SynthDef loaded from Portable/SynthDefs/" +
+                  name +
+                  ".scsyndef. It does not load new UGen binaries; those require "
+                  "an installed compatible SCPlugins module and host restart.",
             {}, true});
     }
     for (auto& entry : result) {
@@ -1002,7 +1087,9 @@ inline std::vector<CatalogEntry> makeEffectCatalog(
         "PortedAnalogPhaserFX", "PortedAnalogVintageDistortionFX",
         "PortedLockhartWavefolderFX", "PortedDCompressorFX",
         "DexterGranularFX", "DexterMultiTapDelayFX",
-        "DexterFeedbackDelayFX"};
+        "DexterFeedbackDelayFX", "AVLivePlateFX", "AVLiveSpringFX",
+        "AVLiveMoogFilterFX", "AVLiveMS20FilterFX",
+        "AVLiveLadderFilterFX"};
     for (const auto& name : knownExternal) {
         const bool loaded = std::find(external.begin(), external.end(), name) !=
                             external.end();
@@ -1101,6 +1188,18 @@ inline std::vector<CatalogEntry> makeEffectCatalog(
                           "filtered, saturated, pitch-shifted, or stereo "
                           "cross-feedback repeats; mode 4 chance-gates the "
                           "feedback loop at fx_interval seconds.";
+        else if (name == "AVLivePlateFX" || name == "AVLiveSpringFX" ||
+                 name == "AVLiveMoogFilterFX" ||
+                 name == "AVLiveMS20FilterFX" ||
+                 name == "AVLiveLadderFilterFX")
+            description = "AV-Live-derived stereo player insert adapted to "
+                          "Dexter's ordered effect chain. Source project: "
+                          "https://github.com/electron-rare/AV-Live. "
+                          "License: GPL-3.0; see "
+                          "Portable/SynthDefs/AVLive-ATTRIBUTION.txt. Uses "
+                          "stock SuperCollider UGens and needs no SCPlugins "
+                          "module. The filter names describe tonal styles, "
+                          "not exact hardware models.";
         else
             description = "Loaded precompiled stereo player-effect SynthDef. "
                           "Its effect-specific fx_* controls are documented "
@@ -1180,6 +1279,20 @@ inline std::vector<CatalogEntry> makeEffectCatalog(
                         Arg{"fx_feedback", "0.55"}, Arg{"fx_mode", "0"},
                         Arg{"fx_pitch", "1.25"},
                         Arg{"fx_interval", "1"}, Arg{"fx_probability", "0.65"}};
+        } else if (name == "AVLivePlateFX") {
+            defaults = {Arg{"fx_mix", "0.35"}, Arg{"fx_decay", "2.5"},
+                        Arg{"fx_damp", "0.3"}};
+        } else if (name == "AVLiveSpringFX") {
+            defaults = {Arg{"fx_mix", "0.3"}, Arg{"fx_decay", "1.5"}};
+        } else if (name == "AVLiveMoogFilterFX") {
+            defaults = {Arg{"fx_mix", "0.55"}, Arg{"fx_freq", "1500"},
+                        Arg{"fx_gain", "2"}, Arg{"fx_drive", "1"}};
+        } else if (name == "AVLiveMS20FilterFX") {
+            defaults = {Arg{"fx_mix", "0.55"}, Arg{"fx_freq", "1500"},
+                        Arg{"fx_q", "1.5"}, Arg{"fx_drive", "1.2"}};
+        } else if (name == "AVLiveLadderFilterFX") {
+            defaults = {Arg{"fx_mix", "0.55"}, Arg{"fx_freq", "1500"},
+                        Arg{"fx_q", "1"}, Arg{"fx_drive", "1"}};
         } else if (name == "LimutShimmer") {
             defaults = {Arg{"fx_mix", "0.35"}, Arg{"fx_ratio", "2"},
                         Arg{"fx_window", "0.12"}, Arg{"fx_room", "0.8"},
@@ -1224,6 +1337,11 @@ inline std::vector<CatalogEntry> makeEffectCatalog(
             : name == "DexterGranularFX" ? std::string("Granular FX")
             : name == "DexterMultiTapDelayFX" ? std::string("Multi-tap Delay")
             : name == "DexterFeedbackDelayFX" ? std::string("Feedback Delay")
+            : name == "AVLivePlateFX" ? std::string("AV-Live Plate-style")
+            : name == "AVLiveSpringFX" ? std::string("AV-Live Spring-style")
+            : name == "AVLiveMoogFilterFX" ? std::string("AV-Live Moog-style")
+            : name == "AVLiveMS20FilterFX" ? std::string("AV-Live MS-20-style")
+            : name == "AVLiveLadderFilterFX" ? std::string("AV-Live Ladder-style")
                                              : name;
         result.push_back({CatalogKind::ExternalEffect, name, label,
                           std::move(description), std::move(defaults), loaded});

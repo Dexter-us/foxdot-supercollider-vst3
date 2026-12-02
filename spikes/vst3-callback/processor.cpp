@@ -4377,6 +4377,10 @@ private:
                 name == "SCLOrkPhazerFX" ||
                 name == "SCLOrkDecimatorFX" ||
                 name == "SCLOrkCrossoverDistortionFX" ||
+                name == "AVLivePlateFX" || name == "AVLiveSpringFX" ||
+                name == "AVLiveMoogFilterFX" ||
+                name == "AVLiveMS20FilterFX" ||
+                name == "AVLiveLadderFilterFX" ||
                name == "LimutPingPong" || name == "LimutDuck" ||
                name == "LimutDisperser" || name == "LimutFuzz" ||
                name == "LimutShifter" || name == "LimutShimmer" ||
@@ -4654,6 +4658,16 @@ private:
                     userDefinition.name == "LimutGatedVerb";
                 const bool isLimutCompressor =
                     userDefinition.name == "LimutCompressor";
+                const bool isAVLivePlateFX =
+                    userDefinition.name == "AVLivePlateFX";
+                const bool isAVLiveSpringFX =
+                    userDefinition.name == "AVLiveSpringFX";
+                const bool isAVLiveMoogFilterFX =
+                    userDefinition.name == "AVLiveMoogFilterFX";
+                const bool isAVLiveMS20FilterFX =
+                    userDefinition.name == "AVLiveMS20FilterFX";
+                const bool isAVLiveLadderFilterFX =
+                    userDefinition.name == "AVLiveLadderFilterFX";
                 const uint32 expectedControlCount =
                     isTapeDelay ? 9u : isEchojam ? 7u :
                     (isPortedResonatorFX || isPortedFverbFX) ? 7u :
@@ -4670,6 +4684,10 @@ private:
                     isLimutShifter ? 5u : isLimutShimmer ? 7u :
                     isLimutGatedVerb ? 9u :
                     isLimutCompressor ? 8u :
+                    isAVLivePlateFX ? 5u :
+                    isAVLiveSpringFX ? 4u :
+                    (isAVLiveMoogFilterFX || isAVLiveMS20FilterFX ||
+                     isAVLiveLadderFilterFX) ? 6u :
                     isSCLOrkDecimator ? 7u :
                     isSCLOrkCrossover ? 6u : 9u;
                 if (loaded->mNumControls != expectedControlCount) {
@@ -4944,6 +4962,43 @@ private:
                     userDefinition.effectControlMaximum =
                         std::array<float, 7>{{1.0f, 0.0f, 20.0f, 1.0f,
                                               3.0f, 24.0f, 1.0f}};
+                } else if (isAVLivePlateFX) {
+                    userDefinition.effectControlIndices =
+                        std::array<int, 7>{{2, 3, 4, -1, -1, -1, -1}};
+                    userDefinition.effectControlMinimum =
+                        std::array<float, 7>{{0.0f, 0.5f, 0.0f,
+                                              0.0f, 0.0f, 0.0f, 0.0f}};
+                    userDefinition.effectControlMaximum =
+                        std::array<float, 7>{{1.0f, 5.0f, 1.0f,
+                                              1.0f, 1.0f, 1.0f, 1.0f}};
+                } else if (isAVLiveSpringFX) {
+                    userDefinition.effectControlIndices =
+                        std::array<int, 7>{{2, 3, -1, -1, -1, -1, -1}};
+                    userDefinition.effectControlMinimum =
+                        std::array<float, 7>{{0.0f, 0.1f, 0.0f,
+                                              0.0f, 0.0f, 0.0f, 0.0f}};
+                    userDefinition.effectControlMaximum =
+                        std::array<float, 7>{{1.0f, 8.0f, 1.0f,
+                                              1.0f, 1.0f, 1.0f, 1.0f}};
+                } else if (isAVLiveMoogFilterFX) {
+                    userDefinition.effectControlIndices =
+                        std::array<int, 7>{{2, 3, 4, 5, -1, -1, -1}};
+                    userDefinition.effectControlMinimum =
+                        std::array<float, 7>{{0.0f, 40.0f, 0.0f, 0.5f,
+                                              0.0f, 0.0f, 0.0f}};
+                    userDefinition.effectControlMaximum =
+                        std::array<float, 7>{{1.0f, 18000.0f, 4.0f, 4.0f,
+                                              1.0f, 1.0f, 1.0f}};
+                } else if (isAVLiveMS20FilterFX ||
+                           isAVLiveLadderFilterFX) {
+                    userDefinition.effectControlIndices =
+                        std::array<int, 7>{{2, 3, 4, 5, -1, -1, -1}};
+                    userDefinition.effectControlMinimum =
+                        std::array<float, 7>{{0.0f, 40.0f, 0.5f, 0.5f,
+                                              0.0f, 0.0f, 0.0f}};
+                    userDefinition.effectControlMaximum =
+                        std::array<float, 7>{{1.0f, 18000.0f, 8.0f, 4.0f,
+                                              1.0f, 1.0f, 1.0f}};
                 }
                 const std::array<bool, 7> requiredEffectControls =
                     isTapeDelay
@@ -4964,6 +5019,13 @@ private:
                     ? std::array<bool, 7>{{true, true, true, true, true, false, false}}
                     : isLimutCompressor
                     ? std::array<bool, 7>{{true, true, true, true, true, true, false}}
+                    : isAVLivePlateFX
+                    ? std::array<bool, 7>{{true, true, true, false, false, false, false}}
+                    : isAVLiveSpringFX
+                    ? std::array<bool, 7>{{true, true, false, false, false, false, false}}
+                    : isAVLiveMoogFilterFX || isAVLiveMS20FilterFX ||
+                      isAVLiveLadderFilterFX
+                    ? std::array<bool, 7>{{true, true, true, true, false, false, false}}
                     : isSCLOrkDecimator
                     ? std::array<bool, 7>{{true, true, true, true, true, false, false}}
                     : isSCLOrkCrossover

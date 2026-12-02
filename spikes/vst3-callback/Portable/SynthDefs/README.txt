@@ -104,6 +104,21 @@ Effects panel exposes `fx_mix`, `fx_mode`, `fx_density`, `fx_size`, `fx_pitch`,
 Examples 243–246 demonstrate the modes. It uses stock SuperCollider UGens only,
 so no extra `.scx` module is required.
 
+AV-Live selected SynthDefs
+--------------------------
+This curated GPL-3.0 pack includes 12 voice SynthDefs and five stereo inserts
+derived from electron-rare/AV-Live. It uses stock SuperCollider UGens; no
+external UGen binary is needed. The voices are grouped in the editor as World
+Instruments, Bass, and Drums & Percussion. The inserts appear under Reverb and
+Filters, support the existing ordered `effects=[...]` chain, and expose bounded
+`fx_*` sliders. Right-click an index entry for its source and license.
+
+See AVLive-ATTRIBUTION.txt for the exact upstream source paths and adaptations.
+`tools/build-avlive-synthdefs.py` recompiles the `.scsyndef` files with the
+installed sclang without rebuilding SuperCollider or its UGen modules.
+`tools/test-avlive-synthdefs.py` checks the compiled ABI. Examples 251–254
+exercise the new voices and inserts.
+
 
 Editor Synths index
 -------------------
@@ -114,6 +129,6 @@ continue to work. The Players > Synths index groups bundled instruments as:
   Plucked & Stringed   Custom plucked voices       CustomPluck
   Waveforms            Custom oscillator voices    CustomTone
 
-Player-effect SynthDefs are listed separately in the Effects index. Newly added
-user SynthDefs are still discovered automatically and grouped by a best-effort
-filename match; these two bundled voices use explicit catalog entries.
+Player-effect SynthDefs are listed separately in the Effects index. The
+AV-Live pack, SCLOrk pack, PortedPlugins pack, and bundled custom voices have
+explicit or category-aware index entries.

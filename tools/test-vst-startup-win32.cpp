@@ -171,7 +171,17 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 256; ++i)
             require(left[i] == 0 && right[i] == 0, "Idle audio was not silent");
         if (!testSclang) {
-        const char* score = "Clock.bpm = 120\np1 >> sine(0, dur=0.25, sus=0.2, amp=0.1)\n";
+        const char* score =
+            "Clock.bpm = 120\n"
+            "Scale.default = Scale.minor\n"
+            "p1 >> userSynth(\"AVLiveErhu\", P[0, 4, 7, 10], "
+            "dur=0.25, sus=0.2, oct=5, amp=0.1, "
+            "effects=[(\"AVLiveSpringFX\", "
+            "{\"fx_mix\": 0.12, \"fx_decay\": 0.8}), "
+            "(\"AVLiveMoogFilterFX\", "
+            "{\"fx_mix\": 0.3, \"fx_freq\": 2000, "
+            "\"fx_gain\": 1.2, \"fx_drive\": 1.0})])\n";
+        stage("Running AV-Live voice through two ordered player inserts");
         SendMessageW(GetDlgItem(window, 101), SCI_SETTEXT, 0,
                      reinterpret_cast<LPARAM>(score));
         start = std::chrono::steady_clock::now();

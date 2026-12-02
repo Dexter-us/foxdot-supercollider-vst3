@@ -1,0 +1,42 @@
+AV-Live selected SynthDef adaptations
+======================================
+
+Source project: https://github.com/electron-rare/AV-Live
+Upstream license: GNU General Public License version 3.0 (GPL-3.0).
+The repository's root LICENSE applies to these selected definitions. The full
+GPL-3.0 text is included in the source tree at
+spikes/vst3-callback/Licenses/SCLOrkSynths-GPL-3.0.txt and in the Windows VST3
+bundle at Contents/Resources/Licenses/SCLOrkSynths-GPL-3.0.txt.
+
+Selected upstream sources:
+  sound_algo/synth/world/erhu.scd
+  sound_algo/synth/world/guzheng.scd
+  sound_algo/synth/world/koto.scd
+  sound_algo/synth/world/pipa.scd
+  sound_algo/synth/world/shakuhachi.scd
+  sound_algo/synth/world/handpan.scd
+  sound_algo/synth/world/tabla.scd
+  sound_algo/synth/world/taiko.scd
+  sound_algo/synth/bass/reese.scd
+  sound_algo/synth/bass/hooverbass.scd
+  sound_algo/synth/drums/kick_gabber.scd
+  sound_algo/synth/drums/snare_gated.scd
+  sound_algo/fx/insert/fx_plate.scd
+  sound_algo/fx/insert/fx_spring_rev.scd
+  sound_algo/fx/insert/vcf_moog.scd
+  sound_algo/fx/insert/vcf_ms20.scd
+  sound_algo/fx/insert/vcf_ladder.scd
+
+AV-Live's bus-oriented effects were adapted as private per-player stereo
+inserts. Synths write through the plugin's `out` control, sidechain/global
+master-bus connections were removed, the host retains note lifetime, and
+parameter ranges are bounded for the plugin. The plate and spring names mean
+"style" approximations, not claims of physical modeling. All use stock
+SuperCollider UGens; no `.scx` plugin is required.
+
+The existing plugin already includes its own chorus, flanger, phaser, shimmer,
+and tape effects, so these redundant alternatives were not duplicated in the
+catalog. AV-Live's global master compressor/limiter was not imported as a
+player insert because the current chain is per-player, not a master-bus chain.
+The AV-Live sidechain outputs were likewise omitted because this chain has no
+external sidechain route.
