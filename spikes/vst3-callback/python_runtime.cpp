@@ -182,7 +182,7 @@ _COMPAT_WAVE_KEYWORDS = {
     'fx_length', 'fx_attack', 'fx_frequency', 'fx_q', 'fx_stages',
     'fx_drive', 'fx_ratio', 'fx_window', 'fx_room', 'fx_threshold',
     'fx_hold', 'fx_release', 'fx_knee', 'fx_bits',
-    'fx_freq', 'fx_structure', 'fx_brightness', 'fx_damping',
+    'fx_freq', 'fx_gain', 'fx_structure', 'fx_brightness', 'fx_damping',
     'fx_predelay', 'fx_decay', 'fx_mod_depth',
     'fx_taps', 'fx_probability', 'fx_bpm', 'fx_character', 'fx_interval'
 }
@@ -301,7 +301,12 @@ _COMPAT_PLAYER_EFFECT_CONTROLS = {
         'fx_probability', 'fx_bpm'},
     'DexterFeedbackDelayFX': {
         'fx_mix', 'fx_time', 'fx_feedback', 'fx_mode', 'fx_pitch',
-        'fx_interval', 'fx_probability'}
+        'fx_interval', 'fx_probability'},
+    'AVLivePlateFX': {'fx_mix', 'fx_decay', 'fx_damp'},
+    'AVLiveSpringFX': {'fx_mix', 'fx_decay'},
+    'AVLiveMoogFilterFX': {'fx_mix', 'fx_freq', 'fx_gain', 'fx_drive'},
+    'AVLiveMS20FilterFX': {'fx_mix', 'fx_freq', 'fx_q', 'fx_drive'},
+    'AVLiveLadderFilterFX': {'fx_mix', 'fx_freq', 'fx_q', 'fx_drive'}
 }
 _PORTED_EFFECT_KEYWORDS = {
     'fx_bias', 'fx_saturation', 'fx_amount', 'fx_variance', 'fx_envelope',
@@ -1545,7 +1550,11 @@ class _DexterFoxDotCompatibilityVisitor(ast.NodeVisitor):
                                      'PortedDCompressorFX',
                                       'DexterGranularFX',
                                       'DexterMultiTapDelayFX',
-                                      'DexterFeedbackDelayFX'}):
+                                      'DexterFeedbackDelayFX',
+                                      'AVLiveSpringFX', 'AVLivePlateFX',
+                                      'AVLiveMoogFilterFX',
+                                      'AVLiveMS20FilterFX',
+                                      'AVLiveLadderFilterFX'}):
                             self.add(entry.lineno, 'Unsupported effect-chain name.')
                         elif effectName.value not in _USER_SYNTH_NAMES:
                             self.add(entry.lineno,
@@ -7268,7 +7277,29 @@ _PLAYER_EFFECT_SPECS = {
         ('fx_mode', 3, 0.0, 4.0, 0.0),
         ('fx_pitch', 4, 0.5, 2.0, 1.25),
         ('fx_interval', 5, 0.1, 60.0, 1.0),
-        ('fx_probability', 6, 0.0, 1.0, 0.65))
+        ('fx_probability', 6, 0.0, 1.0, 0.65)),
+    'AVLivePlateFX': (
+        ('fx_mix', 0, 0.0, 1.0, 0.4),
+        ('fx_decay', 1, 0.5, 5.0, 2.5),
+        ('fx_damp', 2, 0.0, 1.0, 0.3)),
+    'AVLiveSpringFX': (
+        ('fx_mix', 0, 0.0, 1.0, 0.4),
+        ('fx_decay', 1, 0.1, 8.0, 1.5)),
+    'AVLiveMoogFilterFX': (
+        ('fx_mix', 0, 0.0, 1.0, 1.0),
+        ('fx_freq', 1, 40.0, 18000.0, 1500.0),
+        ('fx_gain', 2, 0.0, 4.0, 2.0),
+        ('fx_drive', 3, 0.5, 4.0, 1.0)),
+    'AVLiveMS20FilterFX': (
+        ('fx_mix', 0, 0.0, 1.0, 1.0),
+        ('fx_freq', 1, 40.0, 18000.0, 1500.0),
+        ('fx_q', 2, 0.5, 8.0, 1.5),
+        ('fx_drive', 3, 0.5, 4.0, 1.2)),
+    'AVLiveLadderFilterFX': (
+        ('fx_mix', 0, 0.0, 1.0, 1.0),
+        ('fx_freq', 1, 40.0, 18000.0, 1500.0),
+        ('fx_q', 2, 0.5, 8.0, 1.0),
+        ('fx_drive', 3, 0.5, 4.0, 1.0))
 }
 def _player_effect_control_values(effect, controls):
     provided = [key for key in controls if key.startswith('fx_')]

@@ -1,9 +1,11 @@
-0.4.202 adds a curated GPL-3.0 AV-Live selection: 12 player instruments and
+0.4.203 adds a curated GPL-3.0 AV-Live selection: 12 player instruments and
 five stock-UGen inserts. The index groups world voices, basses, drums, reverbs,
 and filters; the About text names AV-Live and GPL-3.0. No SCPlugins module is
 needed. The upstream global-bus/master compressor and limiter were not added
 as player inserts because this VST's effect chain is per-player. See
-Portable/SynthDefs/AVLive-ATTRIBUTION.txt and Examples 251–254.
+Portable/SynthDefs/AVLive-ATTRIBUTION.txt and Examples 251–254. The embedded
+player API now exposes these inserts with their actual controls, and all four
+examples pass the API/effect-chain smoke tests.
 
 0.4.201 changes multi-tap repeats to distinct spaced taps, allows beat-sync
 tempo down to 0.001 BPM, and stops feedback regeneration when the player stops.

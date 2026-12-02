@@ -2647,14 +2647,15 @@ def run_error_script(script_text, user_synth_names=()):
 
 def run_example(name, user_synth_names=(), include_player_effects=False,
                 include_synth_controls=False, include_effect_control_vars=False,
-                include_player_effect_values=False):
+                include_player_effect_values=False, include_effect_chains=False):
     example_path = os.path.join(sys.argv[2], name)
     return run_script(open(example_path, encoding='utf-8').read(),
                       user_synth_names=user_synth_names,
                       include_player_effects=include_player_effects,
                       include_player_effect_values=include_player_effect_values,
                       include_synth_controls=include_synth_controls,
-                      include_effect_control_vars=include_effect_control_vars)
+                      include_effect_control_vars=include_effect_control_vars,
+                      include_effect_chains=include_effect_chains)
 
 example185Rows = run_example('185-pattern-flatten-chords.py')
 assert len(example185Rows) == 2
@@ -4713,6 +4714,18 @@ for filename in os.listdir(sys.argv[2]):
                if filename == '241-ported-lockhart-wavefolder.py' else
                ('PortedDCompressorFX',)
                if filename == '242-ported-dcompressor.py'
+              else ('AVLiveErhu', 'AVLiveGuzheng', 'AVLiveKoto',
+                    'AVLivePipa', 'AVLiveShakuhachi', 'AVLiveHandpan',
+                    'AVLiveTabla', 'AVLiveTaiko')
+              if filename == '251-avlive-world-instruments.py'
+              else ('AVLiveReese', 'AVLiveHooverBass',
+                    'AVLiveKickGabber', 'AVLiveSnareGated')
+              if filename == '252-avlive-electronic-voices.py'
+              else ('AVLiveKoto', 'AVLiveSpringFX', 'AVLivePlateFX')
+              if filename == '253-avlive-reverb-inserts.py'
+              else ('AVLiveReese', 'AVLiveMoogFilterFX',
+                    'AVLiveMS20FilterFX', 'AVLiveLadderFilterFX')
+              if filename == '254-avlive-filter-inserts.py'
               else ())
         if filename == '201-sclork-insert-effects.py':
             example_names = (
@@ -6702,6 +6715,23 @@ _, sclorkChainRows = run_script(
 assert len(sclorkChainRows) == 1 and sclorkChainRows[0][0] == 'J'
 assert 'No unsupported constructs detected' in run_compatibility_check(
     sclorkChainScript, sclorkEffectNames)
+avliveNames = (
+    'AVLiveErhu', 'AVLiveGuzheng', 'AVLiveKoto', 'AVLivePipa',
+    'AVLiveShakuhachi', 'AVLiveHandpan', 'AVLiveTabla', 'AVLiveTaiko',
+    'AVLiveReese', 'AVLiveHooverBass', 'AVLiveKickGabber',
+    'AVLiveSnareGated', 'AVLivePlateFX', 'AVLiveSpringFX',
+    'AVLiveMoogFilterFX', 'AVLiveMS20FilterFX', 'AVLiveLadderFilterFX')
+avliveWorldRows = run_example('251-avlive-world-instruments.py', avliveNames)
+assert len(avliveWorldRows) == 8
+avliveElectronicRows = run_example(
+    '252-avlive-electronic-voices.py', avliveNames)
+assert len(avliveElectronicRows) == 4
+avliveReverbRows, avliveReverbChains = run_example(
+    '253-avlive-reverb-inserts.py', avliveNames, include_effect_chains=True)
+assert len(avliveReverbRows) == 1 and len(avliveReverbChains) == 1
+avliveFilterRows, avliveFilterChains = run_example(
+    '254-avlive-filter-inserts.py', avliveNames, include_effect_chains=True)
+assert len(avliveFilterRows) == 3 and len(avliveFilterChains) == 3
 for invalidSCLOrkControl in (
         ('SCLOrkDecimatorFX', 'fx_bits', 17),
         ('SCLOrkPhazerFX', 'fx_q', 1.1),

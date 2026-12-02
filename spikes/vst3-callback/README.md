@@ -1,13 +1,15 @@
 # Dexter U.S. FoxDot-inspired SuperCollider VST3 prototype
 
-Version 0.4.202 adds 12 curated AV-Live player voices and five GPL-3.0
+Version 0.4.203 adds 12 curated AV-Live player voices and five GPL-3.0
 stock-UGen inserts. New voices are grouped by instrument family; reverb and
 filter inserts are grouped in Effects and disclose AV-Live/GPL-3.0 in About.
 No `.scx` module is required. The package includes source, attribution, and
 Examples 251–254. Existing chorus, flanger, phaser, shimmer, and tape features
 were not duplicated. The global master compressor/limiter and sidechain
 routing are not compatible with the current per-player insert chain, so they
-remain out of this update.
+remain out of this update. The embedded player API now exposes all five inserts
+with their SynthDef control layouts, and all four new examples pass its
+effect-chain smoke tests.
 
 Version 0.4.201 makes multi-tap repeats more distinct, supports beat-sync down
 to 0.001 BPM, and stops feedback regeneration when a player stops. Buffered
