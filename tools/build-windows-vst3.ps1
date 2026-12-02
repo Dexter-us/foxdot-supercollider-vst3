@@ -125,6 +125,31 @@ if (-not (Test-Path (Join-Path $scSource ".git"))) {
 Invoke-Checked "git" @("-C", $scSource, "checkout", "--detach", $scCommit)
 Invoke-Checked "git" @("-C", $scSource, "submodule", "update", "--init", "--recursive")
 
+$scLangCmake = Join-Path $scSource "lang/CMakeLists.txt"
+if (-not (Test-Path $scLangCmake)) {
+    throw "The pinned SuperCollider language CMake file is missing: $scLangCmake"
+}
+$scLangCmakeText = [System.IO.File]::ReadAllText($scLangCmake)
+$scLineEnding = if ($scLangCmakeText.Contains("`r`n")) { "`r`n" } else { "`n" }
+$unsupportedInstallOptions = '            COMMENT "Looking for libraries..."' +
+    $scLineEnding + '            VERBATIM'
+$installOptionsIndex = $scLangCmakeText.IndexOf(
+    $unsupportedInstallOptions, [System.StringComparison]::Ordinal)
+if ($installOptionsIndex -lt 0 -or
+    $scLangCmakeText.IndexOf(
+        $unsupportedInstallOptions,
+        $installOptionsIndex + $unsupportedInstallOptions.Length,
+        [System.StringComparison]::Ordinal) -ge 0) {
+    throw "The pinned SuperCollider install(CODE) block changed; refusing an unverified build-only patch."
+}
+$scLangCmakeText = $scLangCmakeText.Remove(
+    $installOptionsIndex, $unsupportedInstallOptions.Length)
+[System.IO.File]::WriteAllText(
+    $scLangCmake,
+    $scLangCmakeText,
+    [System.Text.UTF8Encoding]::new($false))
+Write-Host "Applied build-only CMake compatibility patch: removed unsupported COMMENT/VERBATIM options from SuperCollider install(CODE)."
+
 if (-not (Test-Path (Join-Path $vst3Sdk "CMakeLists.txt"))) {
     if (Test-Path $vst3Sdk) {
         throw "The VST3 SDK path exists but is not a checkout: $vst3Sdk"
