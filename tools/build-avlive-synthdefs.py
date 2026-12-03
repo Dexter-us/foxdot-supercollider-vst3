@@ -4,6 +4,7 @@ from pathlib import Path
 import json
 import os
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -44,17 +45,55 @@ def _output_text(value):
     return str(value)
 
 
-def compile_bundle(output_dir, sclang, timeout_seconds):
-    source_lines = SOURCE.read_text(encoding="utf-8").splitlines()
-    expression = " ".join(
-        line for line in source_lines
-        if not line.lstrip().startswith("//")
-    )
-    expression = " ".join(expression.split())
+def make_build_script(output_dir, source_path=SOURCE):
+    """Create a file-based sclang script with progress around every SynthDef."""
+    source_lines = Path(source_path).read_text(encoding="utf-8").splitlines()
+    script_lines = []
+    found = []
+    active = None
+
+    for line in source_lines:
+        match = re.match(r"^\s*SynthDef\(\\([A-Za-z0-9_]+)\s*,", line)
+        if match:
+            if active:
+                raise ValueError(
+                    f"{active} has no matching writeDefFile call before "
+                    f"{match.group(1)}")
+            name = match.group(1)
+            if name not in NAMES:
+                raise ValueError(f"Unexpected AV-Live SynthDef: {name}")
+            found.append(name)
+            active = name
+            script_lines.append(
+                f'("[DEXTER_AVLIVE_BEGIN:{name}]").postln;')
+
+        script_lines.append(line)
+        if active and line.rstrip().endswith(
+                ".writeDefFile(outputDirectory);"):
+            script_lines.append(
+                f'("[DEXTER_AVLIVE_DONE:{active}]").postln;')
+            active = None
+
+    if active:
+        raise ValueError(f"{active} has no matching writeDefFile call")
+    if tuple(found) != NAMES:
+        raise ValueError(
+            "AV-Live SynthDef source order/names changed: "
+            f"expected {NAMES}, found {tuple(found)}")
+
+    expression = "\n".join(script_lines)
+    placeholder = '"AVLIVE_OUTPUT_DIRECTORY"'
+    if expression.count(placeholder) != 1:
+        raise ValueError("AV-Live source must contain one output-directory marker")
     expression = expression.replace(
-        '"AVLIVE_OUTPUT_DIRECTORY"',
+        placeholder,
         json.dumps(Path(output_dir).resolve().as_posix()),
     )
+    return expression + "\n0.exit;\n"
+
+
+def compile_bundle(output_dir, sclang, timeout_seconds):
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
     env = dict(
         os.environ,
         QT_QPA_PLATFORM="minimal",
@@ -62,10 +101,14 @@ def compile_bundle(output_dir, sclang, timeout_seconds):
         QT_OPENGL="software",
         QTWEBENGINE_DISABLE_SANDBOX="1",
     )
+    build_file = Path(output_dir) / "build-avlive-synthdefs.scd"
+    build_file.write_text(
+        make_build_script(output_dir),
+        encoding="utf-8",
+    )
     try:
         result = subprocess.run(
-            [str(sclang)],
-            input=expression + "\n0.exit;\n",
+            [str(sclang), str(build_file)],
             capture_output=True,
             text=True,
             env=env,
@@ -73,7 +116,7 @@ def compile_bundle(output_dir, sclang, timeout_seconds):
             timeout=timeout_seconds,
         )
     except subprocess.TimeoutExpired as exc:
-        stdout = _output_text(exc.stdout)
+        stdout = _output_text(exc.stdout or exc.output)
         stderr = _output_text(exc.stderr)
         if stdout:
             print("Partial sclang stdout before timeout:\n" + stdout)
@@ -85,9 +128,12 @@ def compile_bundle(output_dir, sclang, timeout_seconds):
             f"{timeout_seconds} seconds; partial output is shown above"
         ) from exc
     output = result.stdout + result.stderr
+    if output:
+        print(output, end="" if output.endswith("\n") else "\n", flush=True)
     if result.returncode or "ERROR:" in output:
         raise RuntimeError("sclang failed to compile AV-Live definitions:\n" +
                            output[-8000:])
+    return output
 
 
 def main():
@@ -107,7 +153,7 @@ def main():
         compiled = Path(temp)
         print(
             f"Compiling {len(NAMES)} AV-Live SynthDefs in one pinned sclang "
-            f"session (timeout {args.timeout_seconds}s).",
+            f"script-file session (timeout {args.timeout_seconds}s).",
             flush=True)
         compile_bundle(compiled, args.sclang, args.timeout_seconds)
         missing = [

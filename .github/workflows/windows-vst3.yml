@@ -188,12 +188,13 @@ jobs:
             throw "Bundled sclang did not report version 3.15 successfully."
           }
 
-      - name: Test bounded delay SynthDef build script
+      - name: Test bounded delay and AV-Live SynthDef build scripts
         id: test_delay_builder
         if: steps.verify_sclang.outcome == 'success'
         shell: pwsh
         run: |
           python tools/test-build-delay-synthdefs.py
+          python tools/test-build-avlive-synthdefs.py
 
       - name: Compile player delay SynthDefs with pinned SuperCollider 3.15
         id: compile_delay_defs
