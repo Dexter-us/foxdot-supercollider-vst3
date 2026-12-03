@@ -18,11 +18,12 @@ SPEC.loader.exec_module(BUILDER)
 
 def source_for(names):
     lines = ['(', 'var outputDirectory = "AVLIVE_OUTPUT_DIRECTORY";']
-    lines.extend(
-        f"SynthDef(\\{name}, {{ |out=0| Out.ar(out, Silent.ar(2)) "
-        f"}}).writeDefFile(outputDirectory);"
-        for name in names
-    )
+    for name in names:
+        lines.extend((
+            f"SynthDef(\\{name}, {{",
+            "    |out=0| Out.ar(out, Silent.ar(2))",
+            "}).writeDefFile(outputDirectory);",
+        ))
     lines.append(")")
     return "\n".join(lines)
 
@@ -36,7 +37,7 @@ class AVLiveSynthDefBuilderTests(unittest.TestCase):
             script = BUILDER.make_build_script(output, source)
 
         self.assertIn(output.resolve().as_posix(), script)
-        self.assertTrue(script.endswith("0.exit;\n"))
+        self.assertTrue(script.endswith("0.exit;\n)\n"))
         self.assertEqual(script.count("DEXTER_AVLIVE_BEGIN:"), len(BUILDER.NAMES))
         self.assertEqual(script.count("DEXTER_AVLIVE_DONE:"), len(BUILDER.NAMES))
         positions = [
@@ -45,6 +46,23 @@ class AVLiveSynthDefBuilderTests(unittest.TestCase):
         ]
         self.assertEqual(positions, sorted(positions))
 
+    def test_build_script_contains_only_the_requested_batch(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "source.scd"
+            source.write_text(source_for(BUILDER.NAMES), encoding="utf-8")
+            output = Path(temp) / "portable" / "SynthDefs"
+            batch = BUILDER.NAMES[4:8]
+            script = BUILDER.make_build_script(output, source, batch)
+
+        for name in batch:
+            self.assertIn(f"DEXTER_AVLIVE_BEGIN:{name}", script)
+            self.assertIn(f"DEXTER_AVLIVE_DONE:{name}", script)
+            self.assertIn(f"SynthDef(\\{name}", script)
+        for name in BUILDER.NAMES[:4] + BUILDER.NAMES[8:]:
+            self.assertNotIn(f"DEXTER_AVLIVE_BEGIN:{name}", script)
+            self.assertNotIn(f"SynthDef(\\{name}", script)
+        self.assertTrue(script.endswith("0.exit;\n)\n"))
+
     def test_build_script_rejects_missing_or_reordered_definitions(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "source.scd"
@@ -52,28 +70,90 @@ class AVLiveSynthDefBuilderTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "source order/names changed"):
                 BUILDER.make_build_script(Path(temp) / "out", source)
 
+    def test_compiles_small_batches_and_limits_success_output_to_markers(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "out"
+            scripts = []
+
+            def fake_run(args, **kwargs):
+                script = Path(args[2]).read_text(encoding="utf-8")
+                scripts.append(script)
+                names = [
+                    name for name in BUILDER.NAMES
+                    if f"DEXTER_AVLIVE_BEGIN:{name}" in script
+                ]
+                markers = [
+                    marker
+                    for name in names
+                    for marker in (
+                        f"[DEXTER_AVLIVE_BEGIN:{name}]",
+                        f"[DEXTER_AVLIVE_DONE:{name}]",
+                    )
+                ]
+                return subprocess.CompletedProcess(
+                    args=args,
+                    returncode=0,
+                    stdout="routine sclang noise\n" + "\n".join(markers),
+                    stderr="",
+                )
+
+            stdout = io.StringIO()
+            with patch.object(BUILDER.subprocess, "run", side_effect=fake_run) as run, \
+                    contextlib.redirect_stdout(stdout):
+                log = BUILDER.compile_bundle(
+                    output, "sclang.exe", 300, batch_size=4)
+
+        self.assertEqual(run.call_count, 5)
+        self.assertEqual(len(scripts), 5)
+        self.assertEqual(scripts[0].count("DEXTER_AVLIVE_BEGIN:"), 4)
+        self.assertEqual(scripts[-1].count("DEXTER_AVLIVE_BEGIN:"), 1)
+        self.assertNotIn("routine sclang noise", stdout.getvalue())
+        self.assertEqual(len(log.splitlines()), 2 * len(BUILDER.NAMES))
+        self.assertIn("batch 5/5", stdout.getvalue())
+
     def test_sclang_is_invoked_with_script_path_and_bounded_timeout(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "out"
-            completed = subprocess.CompletedProcess(
-                args=["sclang.exe"], returncode=0,
-                stdout="compiled\n", stderr="")
-            with patch.object(
-                    BUILDER.subprocess, "run", return_value=completed) as run:
-                log = BUILDER.compile_bundle(output, "sclang.exe", 300)
 
-        run.assert_called_once()
+            def fake_run(args, **kwargs):
+                script = Path(args[2]).read_text(encoding="utf-8")
+                names = [
+                    name for name in BUILDER.NAMES
+                    if f"DEXTER_AVLIVE_BEGIN:{name}" in script
+                ]
+                markers = [
+                    marker
+                    for name in names
+                    for marker in (
+                        f"[DEXTER_AVLIVE_BEGIN:{name}]",
+                        f"[DEXTER_AVLIVE_DONE:{name}]",
+                    )
+                ]
+                return subprocess.CompletedProcess(
+                    args=args,
+                    returncode=0,
+                    stdout="\n".join(markers) + "\n",
+                    stderr="",
+                )
+
+            with patch.object(
+                    BUILDER.subprocess, "run", side_effect=fake_run) as run:
+                log = BUILDER.compile_bundle(
+                    output, "sclang.exe", 300, batch_size=4)
+
+        self.assertEqual(run.call_count, 5)
         args = run.call_args.args[0]
         self.assertEqual(args[0], "sclang.exe")
-        self.assertEqual(Path(args[1]).name, "build-avlive-synthdefs.scd")
+        self.assertEqual(args[1], "-D")
+        self.assertEqual(Path(args[2]).name, "build-avlive-synthdefs.scd")
         self.assertNotIn("input", run.call_args.kwargs)
         self.assertEqual(run.call_args.kwargs["timeout"], 300)
-        self.assertEqual(log, "compiled\n")
+        self.assertEqual(len(log.splitlines()), 2 * len(BUILDER.NAMES))
 
     def test_timeout_surfaces_last_synthdef_progress_marker(self):
         error = subprocess.TimeoutExpired(
             cmd=["sclang.exe"], timeout=42,
-            output=b"[DEXTER_AVLIVE_BEGIN:AVLiveKickGabber]\n",
+            output=b"[DEXTER_AVLIVE_BEGIN:AVLiveErhu]\n",
             stderr=b"warning before stall\n")
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -85,7 +165,7 @@ class AVLiveSynthDefBuilderTests(unittest.TestCase):
                         BUILDER.compile_bundle(
                             Path(temp) / "out", "sclang.exe", 42)
 
-        self.assertIn("DEXTER_AVLIVE_BEGIN:AVLiveKickGabber", stdout.getvalue())
+        self.assertIn("DEXTER_AVLIVE_BEGIN:AVLiveErhu", stdout.getvalue())
         self.assertIn("warning before stall", stderr.getvalue())
 
 

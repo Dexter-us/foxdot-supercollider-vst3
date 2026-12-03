@@ -234,7 +234,7 @@ jobs:
               throw "The VST3 package is missing AV-Live asset $relative."
             }
           }
-          python tools/build-avlive-synthdefs.py --sclang $sclang --output $definitions
+          python tools/build-avlive-synthdefs.py --sclang $sclang --output $definitions --batch-size 4
           if ($LASTEXITCODE -ne 0) { throw "Pinned AV-Live SynthDef compilation failed ($LASTEXITCODE)." }
           python tools/test-avlive-synthdefs.py $plugin
           if ($LASTEXITCODE -ne 0) { throw "AV-Live SynthDef ABI verification failed ($LASTEXITCODE)." }
