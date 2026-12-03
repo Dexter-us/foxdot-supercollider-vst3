@@ -51,10 +51,8 @@ STOCK_UGENS = {
 }
 
 
-def inspect(path):
-    data = path.read_bytes()
-    offset = 4
-    assert data[:4] == b"SCgf", path
+def inspect_data(data, source="SynthDef"):
+    offset = 0
 
     def read(fmt):
         nonlocal offset
@@ -69,28 +67,65 @@ def inspect(path):
         offset += length
         return value
 
-    assert read(">i") == 2 and read(">H") == 1
+    if data[:4] != b"SCgf":
+        raise ValueError(f"{source} has invalid SynthDef magic")
+    offset = 4
+    version = read(">i")
+    if version not in (1, 2, 3):
+        raise ValueError(f"{source} uses unsupported SynthDef version {version}")
+    count_format = ">i" if version >= 2 else ">H"
+    index_format = ">i" if version >= 2 else ">h"
+    graph_count = read(">H")
+    if graph_count != 1:
+        raise ValueError(
+            f"{source} must contain exactly one SynthDef, found {graph_count}")
+
+    graph_start = offset
+    graph_size = read(">i") if version >= 3 else None
     name = string()
-    constants = read(">i")
+    constants = read(count_format)
     offset += constants * 4
-    defaults = [read(">f") for _ in range(read(">i"))]
+    defaults = [read(">f") for _ in range(read(count_format))]
     controls = {}
-    for _ in range(read(">i")):
+    for _ in range(read(count_format)):
         key = string()
-        controls[key] = read(">i")
+        controls[key] = read(index_format)
     units = set()
     out_units = []
-    for _ in range(read(">i")):
+    for _ in range(read(count_format)):
         unit_name = string()
         units.add(unit_name)
         calculation_rate = read(">B")
-        inputs, outputs = read(">i"), read(">i")
+        inputs = read(count_format)
+        outputs = read(count_format)
         read(">h")
         if unit_name == "Out":
             out_units.append((calculation_rate, inputs, outputs))
-        offset += inputs * 8 + outputs
-    assert read(">H") == 0 and offset == len(data)
+        for _ in range(inputs):
+            read(index_format)
+            read(index_format)
+        offset += outputs
+    variants = read(">H")
+    if variants != 0:
+        raise ValueError(f"{source} contains unexpected SynthDef variants")
+    if version >= 3:
+        # V3 appends Reblock (two int32s) and Resample (float plus int32).
+        read(">i")
+        read(">i")
+        read(">f")
+        read(">i")
+        expected_end = graph_start + graph_size
+        if offset != expected_end:
+            raise ValueError(
+                f"{source} v3 graph-size mismatch: declared {graph_size}, "
+                f"parsed {offset - graph_start}")
+    if offset != len(data):
+        raise ValueError(f"{source} has trailing data after its SynthDef graph")
     return name, controls, defaults, units, out_units
+
+
+def inspect(path):
+    return inspect_data(path.read_bytes(), path.name)
 
 
 def main():

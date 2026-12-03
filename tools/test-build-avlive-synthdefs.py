@@ -4,6 +4,7 @@ from pathlib import Path
 import contextlib
 import importlib.util
 import io
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -14,6 +15,12 @@ SCRIPT = Path(__file__).with_name("build-avlive-synthdefs.py")
 SPEC = importlib.util.spec_from_file_location("build_avlive_synthdefs", SCRIPT)
 BUILDER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BUILDER)
+
+VALIDATOR_SCRIPT = Path(__file__).with_name("test-avlive-synthdefs.py")
+VALIDATOR_SPEC = importlib.util.spec_from_file_location(
+    "test_avlive_synthdefs", VALIDATOR_SCRIPT)
+VALIDATOR = importlib.util.module_from_spec(VALIDATOR_SPEC)
+VALIDATOR_SPEC.loader.exec_module(VALIDATOR)
 
 
 def source_for(names):
@@ -26,6 +33,42 @@ def source_for(names):
         ))
     lines.append(")")
     return "\n".join(lines)
+
+
+def synthdef_fixture(version):
+    def pstring(value):
+        encoded = value.encode("utf-8")
+        return struct.pack(">B", len(encoded)) + encoded
+
+    count_format = ">i" if version >= 2 else ">H"
+    index_format = ">i" if version >= 2 else ">h"
+    graph_body = (
+        pstring("Fixture")
+        + struct.pack(count_format, 0)  # constant count
+        + struct.pack(count_format, 1)  # parameter count
+        + struct.pack(">f", 0.5)
+        + struct.pack(count_format, 1)  # named control count
+        + pstring("out")
+        + struct.pack(index_format, 0)
+        + struct.pack(count_format, 1)  # UGen count
+        + pstring("Out")
+        + struct.pack(">B", 2)  # audio rate
+        + struct.pack(count_format, 3)  # input count
+        + struct.pack(count_format, 0)  # output count
+        + struct.pack(">h", 0)  # special index
+        + b"".join(
+            struct.pack(index_format, source) +
+            struct.pack(index_format, output)
+            for source, output in ((-1, 0), (-1, 0), (-1, 0))
+        )
+        + struct.pack(">H", 0)  # variant count
+    )
+    if version >= 3:
+        graph_body += struct.pack(">ii", 0, 0) + struct.pack(">fi", 1.0, 0)
+        graph = struct.pack(">i", len(graph_body) + 4) + graph_body
+    else:
+        graph = graph_body
+    return b"SCgf" + struct.pack(">iH", version, 1) + graph
 
 
 class AVLiveSynthDefBuilderTests(unittest.TestCase):
@@ -69,6 +112,20 @@ class AVLiveSynthDefBuilderTests(unittest.TestCase):
             source.write_text(source_for(BUILDER.NAMES[:-1]), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "source order/names changed"):
                 BUILDER.make_build_script(Path(temp) / "out", source)
+
+    def test_abi_checker_parses_synthdef_v2_and_v3(self):
+        expected = (
+            "Fixture",
+            {"out": 0},
+            [0.5],
+            {"Out"},
+            [(2, 3, 0)],
+        )
+        for version in (2, 3):
+            with self.subTest(version=version):
+                self.assertEqual(
+                    VALIDATOR.inspect_data(synthdef_fixture(version)),
+                    expected)
 
     def test_compiles_small_batches_and_limits_success_output_to_markers(self):
         with tempfile.TemporaryDirectory() as temp:
